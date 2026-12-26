@@ -387,18 +387,18 @@ $('gps').onclick=()=>{
   if(drive=='gps'){off();mark();return}
   if(!isSecureContext||!navigator.geolocation){$('msg').textContent='https 주소로 열어야 위치를 쓸 수 있습니다.';return}
   gps()};
-// 노선을 따라 초속 40m로 달리는 시험 주행
+// 노선을 따라 달리는 시험 주행. 역 사이가 먼 열차는 빠르게 간다
 $('sim').onclick=()=>{
   if(drive=='sim')return off();
   const i=at();if(!on('sim'))return;
   let k=Math.max(0,line.findIndex(p=>p.i>=i));if(k==line.length-1)k=0;
-  let s=line[k].s,t=performance.now();
+  const speed=rail()?300:40;let s=line[k].s,t=performance.now();
   const run=()=>{
-    const n=performance.now();s+=(n-t)/1000*40;t=n;
+    const n=performance.now();s+=(n-t)/1000*speed;t=n;
     let a=line.findIndex(p=>p.s>s);if(a<0){locate(line.at(-1).la,line.at(-1).lo);clearInterval(timer);return}
     a=Math.max(1,a);const p=line[a-1],q=line[a],f=(s-p.s)/(q.s-p.s);
     locate(p.la+(q.la-p.la)*f,p.lo+(q.lo-p.lo)*f)};
-  run();timer=setInterval(run,500)};
+  run();timer=setInterval(run,rail()?200:500)};
 // Claude 안에서는 위치를 쓸 수 없어 버튼을 감춘다
 if(!window.claude){
   $('gps').hidden=false;
