@@ -300,7 +300,7 @@ fit();requestAnimationFrame(tick);
 
 // 위치로 정류장 찾기. 정류장에 60m 안으로 들어왔다가 30m 넘게 멀어지면 지난 것으로 본다
 const R=6371000,rad=Math.PI/180,PASS=30,IN=60;
-let fixAt=0,line=null,watch=null,timer=null,lock=null,min=Infinity,gone=0,past=0,ahead=0,lost=0;
+let late=null,fixAt=0,line=null,watch=null,timer=null,lock=null,min=Infinity,gone=0,past=0,ahead=0,lost=0;
 function build(){
   const p=stops().map((x,i)=>x[2]&&{i,la:x[2][0],lo:x[2][1]}).filter(Boolean);
   if(p.length<2)return null;
@@ -375,8 +375,11 @@ function track(){
   watch=navigator.geolocation.watchPosition(p=>{
     if(p.coords.accuracy>200){$('where').textContent='GPS 신호가 약합니다.';return}
     // 나가 있는 동안 저장된 옛 위치는 버린다
-    if(Date.now()-began<15000&&p.timestamp<began-5000)return;
-    locate(p.coords.latitude,p.coords.longitude)
+    const go=()=>locate(p.coords.latitude,p.coords.longitude);
+    clearTimeout(late);
+    // 다만 3초 안에 새 위치가 오지 않으면 (가만히 있을 때) 그 위치라도 쓴다
+    if(Date.now()-began<15000&&p.timestamp<began-5000){late=setTimeout(()=>{if(drive=='gps'&&seek)go()},3000);return}
+    go()
   },e=>{
     if(e.code==1){off();mark();$('msg').textContent='위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용해 주세요.'}
     else $('where').textContent='위치를 찾지 못했습니다. 계속 찾는 중입니다.'
