@@ -162,17 +162,16 @@ const at=()=>{const n=stops().length;return(stop%n+n)%n};
 const cur=()=>stops()[at()],nxt=()=>stops()[at()+1]||['','',null];
 const NAME={now:()=>cur()[0],nowen:()=>cur()[1],ko:()=>nxt()[0],en:()=>nxt()[1]};
 const HEAD={now:'이번 정류장',nowen:'This Stop',ko:'다음 정류장',en:'Next Stop'};
-const TRAIN={now:'이번 역',nowen:'This Station',ko:'다음 역',en:'Next Station'};
 
-// 열차를 고르면 정류장 대신 역으로 부른다
+// 열차를 고르면 노선번호 대신 열차 종류를 쓴다
 const rail=()=>$('area').value=='열차';
-function number(s,unit){
+function number(s){
     const w=[...s].reduce((a,c)=>a+(ROUTE[c]?12:width(c)),0);
-    let x=mid(w+8+width(unit));
+    let x=mid(w+24);
     for(const c of s){const g=ROUTE[c];
       if(g){art(g,x+(c=='-'?3:c=='1'?3:1),c=='-'?24:18,C.white);x+=12}
       else{text(c,x,16,C.white);x+=width(c)}}
-    text(unit,x+8,16,C.white);
+    text('번',x+8,16,C.white);
 }
 
 const screens={
@@ -187,13 +186,13 @@ const screens={
   },
   route(){
     const s=$('route').value.trim();
-    if(rail()){center($('line').value.split(' ')[0],0,C.yellow);return number(s,'열차')}
+    if(rail()){center($('line').value.split(' ')[0],0,C.yellow);return number(s)}
     // 시외버스처럼 번호가 없으면 행선지를 보여 준다
     if(!/[0-9A-Za-z]/.test(s)){center('행선지',0,C.yellow);return center(s,16,C.white)}
-    center('노선번호',0,C.yellow);number(s,'번');
+    center('노선번호',0,C.yellow);number(s);
   }
 };
-for(const k in HEAD)screens[k]=t=>{center((rail()?TRAIN:HEAD)[k],0,k.startsWith('now')?C.green:C.cyan);name(NAME[k](),16,C.white,t)};
+for(const k in HEAD)screens[k]=t=>{center(HEAD[k],0,k.startsWith('now')?C.green:C.cyan);name(NAME[k](),16,C.white,t)};
 
 function sprite(c){
   if(sprites[c])return sprites[c];
@@ -349,7 +348,7 @@ function locate(la,lo){
   }
   change(line[lock].i,seek);seek=false;
   const m=to(lock);
-  $('where').textContent=`이번 ${rail()?'역':'정류장'}까지 ${m<1000?Math.round(m/10)*10+'m':(m/1000).toFixed(1)+'km'}`}
+  $('where').textContent=`이번 정류장까지 ${m<1000?Math.round(m/10)*10+'m':(m/1000).toFixed(1)+'km'}`}
 let awake=null;
 const wake=async()=>{try{awake=await navigator.wakeLock?.request('screen')}catch{}};
 const RESUME=6*3600e3;
