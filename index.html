@@ -163,7 +163,7 @@ const cur=()=>stops()[at()],nxt=()=>stops()[at()+1]||['','',null];
 const NAME={now:()=>cur()[0],nowen:()=>cur()[1],ko:()=>nxt()[0],en:()=>nxt()[1]};
 const HEAD={now:'이번 정류장',nowen:'This Stop',ko:'다음 정류장',en:'Next Stop'};
 
-// 열차를 고르면 노선번호 대신 열차 종류를 쓴다
+// 열차를 골랐는지
 const rail=()=>$('area').value=='열차';
 function number(s){
     const w=[...s].reduce((a,c)=>a+(ROUTE[c]?12:width(c)),0);
@@ -186,7 +186,6 @@ const screens={
   },
   route(){
     const s=$('route').value.trim();
-    if(rail()){center($('line').value.split(' ')[0],0,C.yellow);return number(s)}
     // 시외버스처럼 번호가 없으면 행선지를 보여 준다
     if(!/[0-9A-Za-z]/.test(s)){center('행선지',0,C.yellow);return center(s,16,C.white)}
     center('노선번호',0,C.yellow);number(s);
