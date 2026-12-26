@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>버스 내부 LED</title>
-<meta name="claude:search" content="시내버스 내부 LED 안내기를 도트 단위로 재현하는 화면입니다. 시계, 노선번호, 이번 정류장, 다음 정류장이 한글과 영문으로 차례로 나오고 청주, 대전, 세종, 증평 시내버스와 청주와 전주를 잇는 시외버스 노선, 색, 화면 크기를 바꾸거나 이미지로 저장할 수 있습니다. 모의 주행을 켜면 정류장이 바뀔 때 화면이 위로 올라갑니다. 상아색 버스 벽에 검은 전광판이 달린 모습이며 버스 전광판 시뮬레이터, 도트 매트릭스라고도 부릅니다.">
+<meta name="claude:search" content="시내버스 내부 LED 안내기를 도트 단위로 재현하는 화면입니다. 시계, 노선번호, 이번 정류장, 다음 정류장이 한글과 영문으로 차례로 나오고 청주, 대전, 세종, 증평 시내버스와 청주와 전주를 잇는 시외버스, 무궁화호 열차, 색, 화면 크기를 바꾸거나 이미지로 저장할 수 있습니다. 모의 주행을 켜면 정류장이 바뀔 때 화면이 위로 올라갑니다. 상아색 버스 벽에 검은 전광판이 달린 모습이며 버스 전광판 시뮬레이터, 도트 매트릭스라고도 부릅니다.">
 <style>
 :root{color-scheme:light dark;--wall:light-dark(#e6dfcf,#23221f);--ink:light-dark(#22211e,#eeeae0);--line:light-dark(#b9b09b,#55514a);--field:light-dark(#fbf8f1,#312f2b);--on:light-dark(#1f4e9c,#8db4f5);--onink:light-dark(#fff,#12203a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -162,6 +162,18 @@ const at=()=>{const n=stops().length;return(stop%n+n)%n};
 const cur=()=>stops()[at()],nxt=()=>stops()[at()+1]||['','',null];
 const NAME={now:()=>cur()[0],nowen:()=>cur()[1],ko:()=>nxt()[0],en:()=>nxt()[1]};
 const HEAD={now:'이번 정류장',nowen:'This Stop',ko:'다음 정류장',en:'Next Stop'};
+const TRAIN={now:'이번 역',nowen:'This Station',ko:'다음 역',en:'Next Station'};
+
+// 열차를 고르면 정류장 대신 역으로 부른다
+const rail=()=>$('area').value=='열차';
+function number(s,unit){
+    const w=[...s].reduce((a,c)=>a+(ROUTE[c]?12:width(c)),0);
+    let x=mid(w+8+width(unit));
+    for(const c of s){const g=ROUTE[c];
+      if(g){art(g,x+(c=='-'?3:c=='1'?3:1),c=='-'?24:18,C.white);x+=12}
+      else{text(c,x,16,C.white);x+=width(c)}}
+    text(unit,x+8,16,C.white);
+}
 
 const screens={
   clock(){
@@ -175,18 +187,13 @@ const screens={
   },
   route(){
     const s=$('route').value.trim();
+    if(rail()){center($('line').value.split(' ')[0],0,C.yellow);return number(s,'열차')}
     // 시외버스처럼 번호가 없으면 행선지를 보여 준다
     if(!/[0-9A-Za-z]/.test(s)){center('행선지',0,C.yellow);return center(s,16,C.white)}
-    center('노선번호',0,C.yellow);
-    const w=[...s].reduce((a,c)=>a+(ROUTE[c]?12:width(c)),0);
-    let x=mid(w+24);
-    for(const c of s){const g=ROUTE[c];
-      if(g){art(g,x+(c=='-'?3:c=='1'?3:1),c=='-'?24:18,C.white);x+=12}
-      else{text(c,x,16,C.white);x+=width(c)}}
-    text('번',x+8,16,C.white);
+    center('노선번호',0,C.yellow);number(s,'번');
   }
 };
-for(const k in HEAD)screens[k]=t=>{center(HEAD[k],0,k.startsWith('now')?C.green:C.cyan);name(NAME[k](),16,C.white,t)};
+for(const k in HEAD)screens[k]=t=>{center((rail()?TRAIN:HEAD)[k],0,k.startsWith('now')?C.green:C.cyan);name(NAME[k](),16,C.white,t)};
 
 function sprite(c){
   if(sprites[c])return sprites[c];
@@ -342,7 +349,7 @@ function locate(la,lo){
   }
   change(line[lock].i,seek);seek=false;
   const m=to(lock);
-  $('where').textContent=`이번 정류장까지 ${m<1000?Math.round(m/10)*10+'m':(m/1000).toFixed(1)+'km'}`}
+  $('where').textContent=`이번 ${rail()?'역':'정류장'}까지 ${m<1000?Math.round(m/10)*10+'m':(m/1000).toFixed(1)+'km'}`}
 let awake=null;
 const wake=async()=>{try{awake=await navigator.wakeLock?.request('screen')}catch{}};
 const RESUME=6*3600e3;
