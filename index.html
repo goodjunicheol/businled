@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>버스 내부 LED</title>
-<meta name="claude:search" content="시내버스 내부 LED 안내기를 도트 단위로 재현하는 화면입니다. 시계, 노선번호, 이번 정류장, 다음 정류장이 한글과 영문으로 차례로 나오고 청주 111, 407, 502, 509, 521, 521-1, 747, B3번 노선과 색, 화면 크기를 바꾸거나 이미지로 저장할 수 있습니다. 모의 주행을 켜면 정류장이 바뀔 때 화면이 위로 올라갑니다. 상아색 버스 벽에 검은 전광판이 달린 모습이며 버스 전광판 시뮬레이터, 도트 매트릭스라고도 부릅니다.">
+<meta name="claude:search" content="시내버스 내부 LED 안내기를 도트 단위로 재현하는 화면입니다. 시계, 노선번호, 이번 정류장, 다음 정류장이 한글과 영문으로 차례로 나오고 청주, 대전, 세종, 증평 시내버스 전 노선과 색, 화면 크기를 바꾸거나 이미지로 저장할 수 있습니다. 모의 주행을 켜면 정류장이 바뀔 때 화면이 위로 올라갑니다. 상아색 버스 벽에 검은 전광판이 달린 모습이며 버스 전광판 시뮬레이터, 도트 매트릭스라고도 부릅니다.">
 <style>
 :root{color-scheme:light dark;--wall:light-dark(#e6dfcf,#23221f);--ink:light-dark(#22211e,#eeeae0);--line:light-dark(#b9b09b,#55514a);--field:light-dark(#fbf8f1,#312f2b);--on:light-dark(#1f4e9c,#8db4f5);--onink:light-dark(#fff,#12203a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -52,7 +52,9 @@ textarea{min-height:172px;resize:vertical}
 <p id="msg" role="status"></p>
 <form id="f">
 <div>
-<label>노선<select id="pick"></select></label>
+<div class="two"><label>지역<select id="area"></select></label>
+<label>노선<select id="line"></select></label></div>
+<label>방면<select id="way"></select></label>
 <label>노선번호 표시<input id="route" value="407" maxlength="10" autocomplete="off"></label>
 <div class="two">
 <label>화면 크기<select id="size"><option value="128">128 x 32</option><option value="160">160 x 32</option><option value="192">192 x 32</option></select></label>
@@ -80,449 +82,6 @@ textarea{min-height:172px;resize:vertical}
 // 영문 95자(8x16)와 한글 11172자(16x16) 비트맵, deflate 압축
 const FONT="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";
 // 노선번호 숫자
-// 정류장: 번호 -> 한글, 영문, 위도, 경도 (국토교통부 전국 버스정류장 위치정보 2026-11-09)
-const STOPS={
-"1298":["동부종점","Dongbu Terminal",36.62646,127.51753],
-"1227":["용성초등학교(후문)","Yongseong Elementary School (Back Gate)",36.6236,127.51554],
-"1229":["청주농협용암지점","Cheongju Nonghyup Yongam Branch",36.62138,127.51413],
-"1261":["부영2단지아파트","Buyeong Apt. Complex 2",36.61944,127.51348],
-"1263":["부영6단지아파트","Buyeong Apt. Complex 6",36.61656,127.50954],
-"1267":["용암초등학교","Yongam Elementary School",36.61377,127.50931],
-"1273":["용암소라아파트","Yongam Sora Apt.",36.61265,127.51102],
-"1275":["용암삼일아파트.교동초등학교","Yongam Samil Apt. Gyodong Elementary School",36.61052,127.51194],
-"1277":["용암덕성아파트","Yongam Deokseong Apt.",36.60895,127.51021],
-"1279":["용암효성아파트","Yongam Hyosung Apt.",36.60784,127.50844],
-"1285":["현대3차아파트","Hyundai 3 Apt.",36.61048,127.50448],
-"1287":["건영아파트.원봉초등학교","Geonyeong Apt. Wonbong Elementary School",36.61177,127.50139],
-"1289":["강변뜨란채아파트","Gangbyeon Tteuranchae Apt.",36.61325,127.50081],
-"1245":["영운동행정복지센터","Yeongun-dong Community Center",36.6176,127.49866],
-"1243":["청남초등학교","Cheongnam Elementary School",36.62023,127.49678],
-"1617":["금석교.효성병원건강검진센터","Geumseokgyo. Hyosung Hospital Health Checkup Center",36.62332,127.49474],
-"1616":["석교동","Seokgyo-dong",36.62669,127.49254],
-"1614":["육거리","Yukgeori",36.62972,127.4913],
-"1612":["서운동","Seoun-dong",36.63157,127.49108],
-"1501":["도청.그림책정원1937","Provincial Office. Picture Book Garden 1937",36.63418,127.49076],
-"1504":["상당공원","Sangdang Park",36.63868,127.49023],
-"1506":["시청 신청사예정지","City Hall New Building Site",36.64164,127.48994],
-"1508":["방아다리.수암골","Bangadari. Suamgol",36.64455,127.48966],
-"1510":["우암초등학교","Uam Elementary School",36.64738,127.48942],
-"1512":["청주대학교.뉴시스","Cheongju University. Newsis",36.65074,127.48906],
-"1514":["문화제조창.시청제2임시청사","Culture Factory. City Hall 2nd Temporary Office",36.65557,127.48861],
-"1436":["내덕2동행정복지센터","Naedeok 2-dong Community Center",36.65961,127.4905],
-"1438":["엘지산전아파트.밤고개자연시장","LG Sanjeon Apt. Bamgogae Nature Market",36.66172,127.49153],
-"1440":["동양일보.엔포드호텔","Dongyang Ilbo. Enford Hotel",36.66522,127.49344],
-"1442":["신흥고등학교","Sinheung High School",36.66814,127.4943],
-"1444":["럭키아파트","Lucky Apt.",36.67006,127.4956],
-"1446":["주성동","Juseong-dong",36.67156,127.49616],
-"1004":["반송말","Bansongmal",36.67765,127.4978],
-"4115":["수름재","Sureumjae",36.68063,127.49908],
-"4030":["청주새활용시민센터","Cheongju Upcycling Citizen Center",36.68247,127.49866],
-"4116":["구성리","Guseong-ri",36.68566,127.499],
-"4118":["덕동","Deok-dong",36.69056,127.50173],
-"4100":["구성3리.동물위생시험소","Guseong 3-ri. Animal Health Laboratory",36.69162,127.50334],
-"4120":["신화동","Sinhwa-dong",36.69623,127.50664],
-"4121":["원통2리.청주체력단련장","Wontong 2-ri. Cheongju Fitness Center",36.70094,127.50791],
-"4123":["원통3리.살구정이","Wontong 3-ri. Salgujeongi",36.7064,127.51184],
-"4049":["원통리.와우키즈랜드","Wontong-ri. Wow Kids Land",36.70912,127.51581],
-"4125":["원통1리.죽림영당","Wontong 1-ri. Jungnim Yeongdang",36.71366,127.51923],
-"4127":["은곡6리","Eungok 6-ri",36.71557,127.52458],
-"4129":["은곡3리","Eungok 3-ri",36.7175,127.52693],
-"1082":["무지개아파트","Mujigae Apt.",36.71905,127.52875],
-"4132":["내수삼일아파트","Naesu Samil Apt.",36.72014,127.53016],
-"4416":["청주시온숲속의아침뷰아파트","Cheongju Zion Forest Morning View Apt.",36.72153,127.53316],
-"4148":["내수읍주공아파트","Naesu-eup Jugong Apt.",36.72334,127.53366],
-"4134":["내수읍행정복지센터입구","Naesu-eup Community Center Entrance",36.72532,127.53471],
-"4136":["북청주새마을금고","Bukcheongju Saemaul Geumgo",36.72607,127.53561],
-"4138":["내수초등학교","Naesu Elementary School",36.7273,127.53717],
-"4202":["신기리","Singi-ri",36.73401,127.54195],
-"4204":["북이면행정복지센터","Bugi-myeon Community Center",36.73711,127.54213],
-"4206":["현암리","Hyeonam-ri",36.74301,127.54501],
-"4208":["장재","Jangjae",36.74709,127.54726],
-"4211":["금암","Geumam",36.7517,127.54909],
-"4213":["내추리","Naechu-ri",36.75513,127.5496],
-"4215":["북이초등학교","Bugi Elementary School",36.76077,127.55646],
-"4217":["옥수리","Oksu-ri",36.76684,127.5627],
-"4219":["옥수삼거리","Oksu Three-way Intersection",36.77239,127.56542],
-"2576":["초중리.한라비발디아파트","Chojung-ri. Halla Vivaldi Apt.",36.77407,127.5681],
-"2252":["초중리.한삼인","Chojung-ri. Hansamin",36.77529,127.57044],
-"2200":["초중리(증안)","Chojung-ri (Jeungan)",36.77713,127.57402],
-"2434":["증평여중.충북비즈니스고","Jeungpyeong Girls' Middle School. Chungbuk Business High School",36.77912,127.57677],
-"2600":["증평군수도사업소","Jeungpyeong Waterworks Office",36.78193,127.57902],
-"2272":["증평우체국.증평군청","Jeungpyeong Post Office. Jeungpyeong County Office",36.78432,127.58174],
-"2574":["증평커텐.증평장뜰시장","Jeungpyeong Curtain. Jeungpyeong Jangtteul Market",36.7841,127.58476],
-"2276":["증평중학교","Jeungpyeong Middle School",36.78303,127.58951],
-"2466":["증평공업고등학교","Jeungpyeong Technical High School",36.78232,127.59173],
-"2374":["증천2리","Jeungcheon 2-ri",36.78119,127.59385],
-"2368":["증천리","Jeungcheon-ri",36.77935,127.59547],
-"2544":["협업농장","Cooperative Farm",36.77534,127.59927],
-"2680":["충용늘푸른아파트","Chungyong Neulpureun Apt.",36.77177,127.60053],
-"2386":["남하2리(둔덕)","Namha 2-ri (Dundeok)",36.76823,127.60273],
-"2616":["용강1리.내룡.증평군농업기술센터","Yonggang 1-ri. Naeryong. Jeungpyeong Agricultural Technology Center",36.774,127.60776],
-"2426":["용강2.3리(곡강.외룡)","Yonggang 2.3-ri (Gokgang. Oeryong)",36.77153,127.61303],
-"2648":["유니더스.용강리","Unidus. Yonggang-ri",36.77109,127.6184],
-"4415":["한국교통대학교 증평캠퍼스","Korea Nat'l Univ. of Transportation Jeungpyeong Campus",36.76823,127.62316],
-"2640":["한국교통대 증평캠퍼스 앞","Korea Nat'l Univ. of Transportation Jeungpyeong Campus Front",36.76752,127.62253],
-"2496":["유니더스.용강리","Unidus. Yonggang-ri",36.77124,127.61825],
-"2706":["용강2.3리(곡강.외룡)","Yonggang 2.3-ri (Gokgang. Oeryong)",36.77185,127.61244],
-"2704":["용강1리.내룡.증평군농업기술센터","Yonggang 1-ri. Naeryong. Jeungpyeong Agricultural Technology Center",36.77379,127.60766],
-"2744":["남하2리.둔덕","Namha 2-ri. Dundeok",36.76801,127.60296],
-"2592":["충용늘푸른아파트","Chungyong Neulpureun Apt.",36.77186,127.60063],
-"2286":["협업농장","Cooperative Farm",36.77523,127.59948],
-"2282":["증천리","Jeungcheon-ri",36.77945,127.5956],
-"2244":["증천2리","Jeungcheon 2-ri",36.78161,127.59364],
-"2380":["증평공업고등학교","Jeungpyeong Technical High School",36.78271,127.59092],
-"2736":["증평초등학교.한국농어촌공사","Jeungpyeong Elementary School. Korea Rural Community Corp.",36.78383,127.5873],
-"2584":["증평장뜰시장","Jeungpyeong Jangtteul Market",36.78425,127.58471],
-"2578":["증평우체국.증평군청","Jeungpyeong Post Office. Jeungpyeong County Office",36.7847,127.58191],
-"1338":["증평군수도사업소","Jeungpyeong Waterworks Office",36.7816,127.57848],
-"2638":["증평여중.충북비즈니스고","Jeungpyeong Girls' Middle School. Chungbuk Business High School",36.77943,127.57675],
-"2734":["초중리.택지개발","Chojung-ri. Housing Development",36.77729,127.57393],
-"2556":["초중리.한삼인","Chojung-ri. Hansamin",36.77601,127.57148],
-"2746":["초중리.한라비발디아파트","Chojung-ri. Halla Vivaldi Apt.",36.77425,127.56808],
-"4218":["옥수삼거리","Oksu Three-way Intersection",36.77288,127.56578],
-"4216":["옥수리","Oksu-ri",36.76725,127.5626],
-"4214":["북이초등학교","Bugi Elementary School",36.76062,127.55584],
-"4212":["내추","Naechu",36.75633,127.5496],
-"4210":["현암.금암리","Hyeonam. Geumam-ri",36.752,127.54896],
-"4209":["보람동산","Boram Dongsan",36.74982,127.54833],
-"4205":["현암리","Hyeonam-ri",36.74214,127.5443],
-"4203":["북이면행정복지센터","Bugi-myeon Community Center",36.73665,127.54183],
-"4201":["신기리","Singi-ri",36.73355,127.54176],
-"4137":["내수초등학교","Naesu Elementary School",36.72721,127.53679],
-"4135":["내수읍행정복지센터입구","Naesu-eup Community Center Entrance",36.72573,127.53496],
-"4179":["내수읍주공아파트","Naesu-eup Jugong Apt.",36.72316,127.53353],
-"4417":["청주시온숲속의아침뷰아파트","Cheongju Zion Forest Morning View Apt.",36.72167,127.53297],
-"4133":["내수삼일아파트","Naesu Samil Apt.",36.72024,127.53009],
-"1083":["무지개아파트","Mujigae Apt.",36.71947,127.52907],
-"4131":["수성초등학교","Suseong Elementary School",36.71825,127.52751],
-"4128":["은곡6리","Eungok 6-ri",36.71559,127.52429],
-"4126":["원통1리.죽림영당","Wontong 1-ri. Jungnim Yeongdang",36.71374,127.51912],
-"1782":["원통리.와우키즈랜드","Wontong-ri. Wow Kids Land",36.7093,127.51579],
-"4124":["원통3리.살구정이","Wontong 3-ri. Salgujeongi",36.70619,127.51152],
-"4122":["원통2리.청주체력단련장","Wontong 2-ri. Cheongju Fitness Center",36.70092,127.50778],
-"4119":["신화동","Sinhwa-dong",36.6964,127.50669],
-"2470":["구성3리.동물위생시험소","Guseong 3-ri. Animal Health Laboratory",36.6929,127.50359],
-"1017":["덕동","Deok-dong",36.6905,127.50144],
-"4117":["구성리","Guseong-ri",36.6857,127.49887],
-"1012":["수름재","Sureumjae",36.67976,127.49893],
-"1005":["반송말","Bansongmal",36.67716,127.49706],
-"1022":["주중동","Jujung-dong",36.67307,127.49606],
-"1445":["마로니에공원","Marronnier Park",36.67162,127.49593],
-"1443":["럭키아파트","Lucky Apt.",36.66983,127.49519],
-"1441":["신흥고등학교","Sinheung High School",36.66723,127.49356],
-"1439":["동양일보.엔포드호텔","Dongyang Ilbo. Enford Hotel",36.66553,127.49318],
-"1437":["엘지산전아파트.밤고개자연시장","LG Sanjeon Apt. Bamgogae Nature Market",36.66225,127.4917],
-"1435":["내덕2동행정복지센터","Naedeok 2-dong Community Center",36.65959,127.49027],
-"1513":["문화제조창.시청제2임시청사","Culture Factory. City Hall 2nd Temporary Office",36.65516,127.48845],
-"1511":["청주대학교.뉴시스","Cheongju University. Newsis",36.65085,127.48886],
-"1509":["우암초등학교","Uam Elementary School",36.6481,127.48914],
-"1505":["시청 신청사예정지","City Hall New Building Site",36.64174,127.48973],
-"1503":["상당공원","Sangdang Park",36.63828,127.49008],
-"1502":["도청.그림책정원1937","Provincial Office. Picture Book Garden 1937",36.63497,127.49045],
-"1613":["육거리.산림조합","Yukgeori. Forestry Cooperative",36.62963,127.49111],
-"1615":["석교동","Seokgyo-dong",36.62747,127.49182],
-"1618":["금석교.효성병원건강검진센터","Geumseokgyo. Hyosung Hospital Health Checkup Center",36.62371,127.49411],
-"1244":["한국병원","Hankook Hospital",36.62012,127.49647],
-"1246":["영운동행정복지센터","Yeongun-dong Community Center",36.61802,127.49795],
-"1248":["영운교","Yeongungyo",36.61522,127.49977],
-"1286":["건영아파트.원봉초등학교","Geonyeong Apt. Wonbong Elementary School",36.61151,127.50151],
-"1284":["현대3차아파트","Hyundai 3 Apt.",36.61026,127.50436],
-"1278":["용암효성아파트","Yongam Hyosung Apt.",36.60821,127.50739],
-"1276":["용암대원칸타빌아파트","Yongam Daewon Cantavil Apt.",36.60871,127.5102],
-"1274":["용암세원아파트.교동초등학교","Yongam Sewon Apt. Gyodong Elementary School",36.61009,127.51165],
-"1272":["용암태산아파트","Yongam Taesan Apt.",36.61291,127.51093],
-"1266":["용암주공아파트","Yongam Jugong Apt.",36.61456,127.50844],
-"1262":["덕일마이빌","Deogil Myville",36.61734,127.51089],
-"1260":["부영2단지아파트","Buyeong Apt. Complex 2",36.61927,127.51357],
-"1230":["청주농협용암지점","Cheongju Nonghyup Yongam Branch",36.6215,127.51444],
-"1228":["용성초등학교(후문)","Yongseong Elementary School (Back Gate)",36.62342,127.51562],
-"1848":["동부종점","Dongbu Terminal",36.62628,127.51761],
-"2524":["신탄진과선교","Sintanjin Overpass",36.44293,127.42945],
-"2324":["남경마을","Namgyeong Village",36.44505,127.4297],
-"2708":["신탄진역","Sintanjin Station",36.44938,127.42933],
-"2494":["신탄진동행정복지센터","Sintanjin-dong Community Center",36.45212,127.42889],
-"3524":["양지2리","Yangji 2-ri",36.45934,127.42688],
-"3521":["매봉리","Maebong-ri",36.47088,127.42466],
-"3519":["달계리","Dalgye-ri",36.47441,127.42629],
-"3516":["현도면행정복지센터.선동리","Hyeondo-myeon Community Center. Seondong-ri",36.48501,127.42417],
-"3514":["죽전1리","Jukjeon 1-ri",36.49455,127.4259],
-"3512":["죽전3리","Jukjeon 3-ri",36.499,127.42702],
-"3510":["우록1리","Urok 1-ri",36.50126,127.42806],
-"3508":["우록3리","Urok 3-ri",36.50896,127.42815],
-"3506":["우록2리","Urok 2-ri",36.51387,127.42873],
-"3504":["우록2리(청원가구마을)","Urok 2-ri (Cheongwon Furniture Village)",36.51731,127.42926],
-"3502":["죽암.청주IT과학고","Jugam. Cheongju IT Science High School",36.52355,127.43217],
-"3428":["부용외천리","Buyong Oecheon-ri",36.53131,127.42766],
-"3426":["부용외천2리","Buyong Oecheon 2-ri",36.53378,127.42654],
-"3424":["부용외천1리.외천초교","Buyong Oecheon 1-ri. Oecheon Elementary School",36.54159,127.43025],
-"3422":["외천2리","Oecheon 2-ri",36.54841,127.43071],
-"3420":["남이외천삼거리(외천3리)","Nami Oecheon Three-way Intersection (Oecheon 3-ri)",36.55612,127.4313],
-"3418":["남이면행정복지센터","Nami-myeon Community Center",36.55991,127.4347],
-"3416":["척산1리","Cheoksan 1-ri",36.56268,127.44053],
-"3414":["척산3리","Cheoksan 3-ri",36.56219,127.44625],
-"3412":["수대리","Sudae-ri",36.57064,127.45259],
-"3410":["남이초등학교","Nami Elementary School",36.5755,127.45453],
-"3408":["가좌리","Gajwa-ri",36.57944,127.46166],
-"3406":["양촌리","Yangchon-ri",36.58342,127.46468],
-"3404":["양촌1리","Yangchon 1-ri",36.58585,127.46624],
-"3402":["양촌3리","Yangchon 3-ri",36.59229,127.47022],
-"1737":["미평","Mipyeong",36.59768,127.47264],
-"1735":["이마트","E-mart",36.60028,127.47549],
-"1733":["청주교도소","Cheongju Prison",36.60163,127.47749],
-"1731":["충청북도교육청","Chungbuk Office of Education",36.60568,127.4807],
-"1639":["남성초등학교","Namseong Elementary School",36.60841,127.48296],
-"1637":["남성중학교","Namseong Middle School",36.61032,127.48437],
-"1635":["수곡우체국","Sugok Post Office",36.61338,127.48568],
-"1631":["청주교육대학교","Cheongju Nat'l Univ. of Education",36.61741,127.4868],
-"1629":["청주농협","Cheongju Nonghyup",36.62099,127.48781],
-"1627":["꽃다리.아동복지관","Kkotdari. Children's Welfare Center",36.62396,127.48865],
-"1625":["육거리시장","Yukgeori Market",36.62769,127.49102],
-"1402":["밤고개","Bamgogae",36.65958,127.48773],
-"1404":["신화아파트.밤고개자연시장","Sinhwa Apt. Bamgogae Nature Market",36.66251,127.48715],
-"1406":["청주여자고등학교.충청매일","Cheongju Girls' High School. Chungcheong Maeil",36.66597,127.48667],
-"1408":["덕성초등학교","Deokseong Elementary School",36.66767,127.48573],
-"1410":["청주성모병원","Cheongju St. Mary's Hospital",36.67101,127.48364],
-"1412":["율량중학교입구","Yullyang Middle School Entrance",36.67555,127.48352],
-"1414":["발산교.장애인스포츠센터.청주빙상장","Balsangyo. Sports Center for the Disabled. Cheongju Ice Rink",36.68017,127.48316],
-"1416":["충청북도교육문화원","Chungbuk Education Cultural Center",36.68229,127.48269],
-"1420":["북일초등학교","Bugil Elementary School",36.68731,127.48334],
-"1422":["오근장동행정복지센터","Ogeunjang-dong Community Center",36.69437,127.48163],
-"1424":["외평동","Oepyeong-dong",36.69672,127.48078],
-"1425":["오근장역","Ogeunjang Station",36.69898,127.48046],
-"1428":["국제공항입구","Int'l Airport Entrance",36.70716,127.47928],
-"2659":["청주국제공항","Cheongju Int'l Airport",36.72224,127.49533],
-"3021":["청주국제공항","Cheongju Int'l Airport",36.72306,127.49655],
-"3020":["청주공항역","Cheongju Airport Station",36.7212,127.49131],
-"1427":["국제공항입구","Int'l Airport Entrance",36.70724,127.47916],
-"1426":["오근장역","Ogeunjang Station",36.69912,127.48033],
-"1423":["외평동","Oepyeong-dong",36.69654,127.4807],
-"1421":["오근장동행정복지센터","Ogeunjang-dong Community Center",36.69375,127.48178],
-"1419":["북일초등학교","Bugil Elementary School",36.68762,127.48312],
-"1415":["충청북도교육문화원","Chungbuk Education Cultural Center",36.68296,127.48221],
-"1413":["발산교.장애인스포츠센터.청주빙상장","Balsangyo. Sports Center for the Disabled. Cheongju Ice Rink",36.68012,127.48286],
-"1411":["율량중학교입구","Yullyang Middle School Entrance",36.67595,127.48324],
-"1409":["청주성모병원","Cheongju St. Mary's Hospital",36.67047,127.48366],
-"1405":["덕성초등학교","Deokseong Elementary School",36.66667,127.48596],
-"1403":["신화아파트.밤고개자연시장","Sinhwa Apt. Bamgogae Nature Market",36.66308,127.48685],
-"1401":["밤고개","Bamgogae",36.65951,127.48754],
-"1611":["용두사지철당간","Yongdusaji Iron Flagpole",36.63289,127.49071],
-"1626":["육거리시장","Yukgeori Market",36.62755,127.49067],
-"1628":["꽃다리.아동복지관","Kkotdari. Children's Welfare Center",36.62406,127.48831],
-"1630":["청주농협","Cheongju Nonghyup",36.62101,127.48744],
-"1632":["청주교육대학교","Cheongju Nat'l Univ. of Education",36.61711,127.48636],
-"1634":["청주남중학교","Cheongju Nam Middle School",36.61387,127.48544],
-"1636":["남성중학교","Namseong Middle School",36.61103,127.4845],
-"1638":["충북고등학교","Chungbuk High School",36.60896,127.48293],
-"1730":["충청북도교육청","Chungbuk Office of Education",36.60529,127.47993],
-"1732":["청주교도소","Cheongju Prison",36.60199,127.47743],
-"1734":["이마트","E-mart",36.59983,127.47424],
-"1736":["남청주농협가마지점","Namcheongju Nonghyup Gama Branch",36.59816,127.47249],
-"1738":["가마육교","Gama Overpass",36.59508,127.47119],
-"3401":["양촌2리","Yangchon 2-ri",36.59164,127.46964],
-"3403":["양촌1리","Yangchon 1-ri",36.58601,127.4661],
-"3405":["양촌리","Yangchon-ri",36.58334,127.46439],
-"3407":["가좌리","Gajwa-ri",36.57913,127.4609],
-"3409":["남이초등학교","Nami Elementary School",36.57573,127.45447],
-"3411":["수대리","Sudae-ri",36.5704,127.45228],
-"3413":["척산3리","Cheoksan 3-ri",36.56246,127.44523],
-"3415":["척산1리","Cheoksan 1-ri",36.56282,127.44011],
-"3417":["남이면행정복지센터","Nami-myeon Community Center",36.55994,127.43445],
-"3419":["남이외천삼거리(외천3리)","Nami Oecheon Three-way Intersection (Oecheon 3-ri)",36.5562,127.43111],
-"3421":["외천2리","Oecheon 2-ri",36.54864,127.43053],
-"3423":["부용외천3리.양지말","Buyong Oecheon 3-ri. Yangjimal",36.5419,127.43],
-"3425":["부용외천2리.황뜸","Buyong Oecheon 2-ri. Hwangtteum",36.53486,127.42672],
-"3427":["부용외천2리.창말","Buyong Oecheon 2-ri. Changmal",36.53217,127.42652],
-"3501":["죽암.청주IT과학고","Jugam. Cheongju IT Science High School",36.52242,127.43173],
-"3503":["우록2리(청원가구마을)","Urok 2-ri (Cheongwon Furniture Village)",36.51763,127.42916],
-"3505":["우록2리","Urok 2-ri",36.51509,127.42867],
-"3507":["죽전2리","Jukjeon 2-ri",36.5079,127.42786],
-"3509":["우록1리","Urok 1-ri",36.50144,127.42794],
-"3511":["죽전3리","Jukjeon 3-ri",36.49915,127.42686],
-"3513":["죽전1리","Jukjeon 1-ri",36.49466,127.42573],
-"3515":["현도면행정복지센터.선동리","Hyeondo-myeon Community Center. Seondong-ri",36.48679,127.42361],
-"3517":["시목리","Simok-ri",36.48392,127.42437],
-"3518":["매봉(매봉리방면)","Maebong (To Maebong-ri)",36.47367,127.42596],
-"3520":["매봉(양지리방면)","Maebong (To Yangji-ri)",36.47062,127.42425],
-"3523":["양지리","Yangji-ri",36.45926,127.42669],
-"2294":["신탄진동행정복지센터","Sintanjin-dong Community Center",36.45281,127.42854],
-"2656":["신탄진역","Sintanjin Station",36.44967,127.42893],
-"2366":["남경마을","Namgyeong Village",36.4445,127.42926],
-"2497":["신탄진과선교","Sintanjin Overpass",36.44242,127.42961],
-"1542":["청주대교","Cheongjudaegyo",36.63675,127.48582],
-"1546":["사직사거리.시립미술관(교육도서관)","Sajik Intersection. Museum of Art (Education Library)",36.63594,127.47794],
-"1550":["시계탑","Clock Tower",36.63549,127.46762],
-"1552":["중앙여고.사창시장","Jungang Girls' High School. Sachang Market",36.63526,127.46415],
-"1916":["사창사거리","Sachang Intersection",36.63497,127.45932],
-"1918":["청주고등학교","Cheongju High School",36.63475,127.45567],
-"1920":["충북대학교입구","Chungbuk Nat'l Univ. Entrance",36.63454,127.45222],
-"1922":["산업단지입구","Industrial Complex Entrance",36.63434,127.44889],
-"2020":["서원초등학교","Seowon Elementary School",36.63345,127.44293],
-"2024":["죽천교","Jukcheongyo",36.63286,127.43936],
-"2026":["충북지방조달청","Chungbuk Public Procurement Service",36.63189,127.43124],
-"2108":["고속버스터미널","Express Bus Terminal",36.62594,127.42999],
-"2341":["한국자산관리공사","Korea Asset Management Corp.",36.62448,127.42736],
-"2028":["강서1동행정복지센터","Gangseo 1-dong Community Center",36.62708,127.42539],
-"1171":["비하대광로제비앙아파트","Biha Daegwang Rosebien Apt.",36.6267,127.42205],
-"2402":["주봉","Jubong",36.62631,127.41683],
-"2404":["대한적십자사","Korean Red Cross",36.62361,127.40741],
-"2406":["휴암동.푸르미환경공원","Hyuam-dong. Purumi Environmental Park",36.62136,127.40302],
-"2408":["충렬사","Chungnyeolsa",36.61988,127.39076],
-"2412":["석소","Seokso",36.62156,127.38111],
-"3302":["월곡리","Wolgok-ri",36.62365,127.37409],
-"3305":["월곡리.충청대학교","Wolgok-ri. Chung Cheong University",36.62451,127.3686],
-"3307":["월곡초등학교","Wolgok Elementary School",36.62468,127.3629],
-"3308":["탑연삼거리","Tabyeon Three-way Intersection",36.62385,127.35772],
-"4272":["궁평교차로","Gungpyeong Intersection",36.62144,127.34005],
-"4411":["청주오스코컨벤션센터","Cheongju OSCO Convention Center",36.62982,127.33466],
-"3229":["만수공원","Mansu Park",36.63084,127.33189],
-"3228":["롯데캐슬","Lotte Castle",36.62871,127.32889],
-"3226":["만수초등학교","Mansu Elementary School",36.62623,127.32741],
-"3224":["오송역북문","Osong Station North Gate",36.62361,127.32594],
-"3221":["오송역북문삼거리","Osong Station North Gate Intersection",36.62245,127.32738],
-"1380":["연제리지하차도앞","Yeonje-ri Underpass",36.62305,127.3296],
-"3211":["궁평2리(궁말)","Gungpyeong 2-ri (Gungmal)",36.62133,127.33093],
-"1497":["오송역7","Osong Station 7",36.61954,127.32692],
-"3316":["오송4리","Osong 4-ri",36.61277,127.33043],
-"3318":["오송2리","Osong 2-ri",36.61049,127.32609],
-"3320":["봉산리","Bongsan-ri",36.60862,127.32041],
-"3322":["봉산1리","Bongsan 1-ri",36.60697,127.3156],
-"3324":["봉산3리","Bongsan 3-ri",36.60416,127.30718],
-"2676":["조치원버스터미널","Jochiwon Bus Terminal",36.60273,127.3037],
-"2492":["조치원전통시장 북측","Jochiwon Traditional Market North",36.60157,127.29971],
-"2483":["조치원역","Jochiwon Station",36.60133,127.29698],
-"2192":["조치원역","Jochiwon Station",36.60104,127.29703],
-"2348":["조치원전통시장 북측","Jochiwon Traditional Market North",36.60141,127.29963],
-"2454":["조치원버스터미널","Jochiwon Bus Terminal",36.60251,127.30362],
-"3325":["서평리.중봉리","Seopyeong-ri. Jungbong-ri",36.60387,127.30734],
-"3323":["서평1리","Seopyeong 1-ri",36.60677,127.31572],
-"3321":["동평리","Dongpyeong-ri",36.60838,127.32046],
-"3319":["오송3리","Osong 3-ri",36.61031,127.32609],
-"3317":["오송4리","Osong 4-ri",36.61268,127.33062],
-"1447":["오송역5","Osong Station 5",36.61938,127.3271],
-"3212":["궁평2리(궁말)","Gungpyeong 2-ri (Gungmal)",36.62174,127.33132],
-"3222":["연제리지하차도앞","Yeonje-ri Underpass",36.62324,127.32943],
-"3220":["오송역북문삼거리","Osong Station North Gate Intersection",36.62255,127.32764],
-"3223":["오송역북문","Osong Station North Gate",36.62391,127.32608],
-"3225":["만수초등학교","Mansu Elementary School",36.62602,127.32766],
-"3227":["경남아너스빌","Gyeongnam Honorsville",36.62946,127.32962],
-"3230":["만수공원","Mansu Park",36.63071,127.3312],
-"4412":["청주오스코컨벤션센터","Cheongju OSCO Convention Center",36.62954,127.33451],
-"4273":["궁평교차로","Gungpyeong Intersection",36.62139,127.33969],
-"3309":["탑연삼거리","Tabyeon Three-way Intersection",36.62363,127.35958],
-"3306":["월곡초등학교","Wolgok Elementary School",36.62436,127.36307],
-"3303":["월곡리.충청대학교","Wolgok-ri. Chung Cheong University",36.62402,127.37],
-"3301":["월곡.상월곡","Wolgok. Sangwolgok",36.62336,127.37469],
-"2411":["석소","Seokso",36.62189,127.3799],
-"2407":["충렬사","Chungnyeolsa",36.61961,127.39076],
-"2405":["휴암동.푸르미환경공원","Hyuam-dong. Purumi Environmental Park",36.62134,127.40389],
-"2403":["대한적십자사","Korean Red Cross",36.62377,127.40864],
-"2401":["주봉","Jubong",36.62606,127.41824],
-"1172":["비하대광로제비앙아파트","Biha Daegwang Rosebien Apt.",36.62669,127.42438],
-"2030":["강서1동행정복지센터","Gangseo 1-dong Community Center",36.62612,127.42676],
-"2140":["한국자산관리공사","Korea Asset Management Corp.",36.62455,127.4285],
-"2109":["고속버스터미널","Express Bus Terminal",36.62654,127.43015],
-"2025":["벽산아파트","Byeoksan Apt.",36.63221,127.43201],
-"2023":["죽천교","Jukcheongyo",36.63264,127.43946],
-"2021":["서원초등학교","Seowon Elementary School",36.63329,127.44317],
-"1921":["산업단지입구","Industrial Complex Entrance",36.63412,127.44883],
-"1919":["충북대학교입구","Chungbuk Nat'l Univ. Entrance",36.63443,127.45407],
-"1917":["청주고등학교","Cheongju High School",36.63459,127.45676],
-"1553":["사창사거리","Sachang Intersection",36.63486,127.46136],
-"1551":["중앙여고.사창시장","Jungang Girls' High School. Sachang Market",36.63501,127.4636],
-"1549":["시계탑","Clock Tower",36.6353,127.46817],
-"1545":["사직사거리.시립미술관(교육도서관)","Sajik Intersection. Museum of Art (Education Library)",36.63573,127.47811],
-"1541":["청년창업지원센터","Youth Startup Support Center",36.63683,127.48856],
-"1458":["오송역6","Osong Station 6",36.61946,127.327],
-"3210":["오송중학교.청주오스코","Osong Middle School. Cheongju OSCO",36.62756,127.33251],
-"3231":["오송119안전센터","Osong 119 Safety Center",36.63172,127.32922],
-"3262":["오송고등학교","Osong High School",36.62954,127.32532],
-"3260":["연제리","Yeonje-ri",36.62589,127.32416],
-"2549":["오송역북문","Osong Station North Gate",36.62365,127.3248],
-"2195":["바이오폴리스C15지구","Biopolis C15 District",36.62203,127.32267],
-"2745":["점촌어린이공원","Jeomchon Children's Park",36.61991,127.31972],
-"4294":["오송파라곤센트럴시티3차아파트","Osong Paragon Central City 3 Apt.",36.61938,127.31549],
-"4047":["오송역파라곤센트럴시티1차 서측","Osong Station Paragon Central City 1 West",36.62032,127.31445],
-"2767":["오송역파라곤센트럴시티2차 북측","Osong Station Paragon Central City 2 North",36.62243,127.3109],
-"2757":["노바렉스","Novarex",36.62256,127.30487],
-"2187":["동아전기.한국전기공사협회","Donga Electric. Korea Electrical Contractors Association",36.61826,127.30407],
-"2191":["오송역동아라이크텐아파트","Osong Station Donga Liketen Apt.",36.61686,127.30966],
-"2751":["오송역서한이다음노블리스아파트","Osong Station Seohan Idaeum Noblesse Apt.",36.61635,127.31387],
-"2747":["대광로제비앙그랜드센텀아파트","Daegwang Rosebien Grand Centum Apt.",36.61745,127.3167],
-"3218":["오송진흥아파트","Osong Jinheung Apt.",36.61347,127.32466],
-"3216":["오송삼거리","Osong Three-way Intersection",36.61527,127.32591],
-"1499":["오송역종점","Osong Station Terminal",36.61919,127.32729],
-"3215":["오송삼거리","Osong Three-way Intersection",36.61481,127.32554],
-"3217":["오송진흥아파트","Osong Jinheung Apt.",36.61356,127.32457],
-"2749":["대광로제비앙그랜드센텀아파트","Daegwang Rosebien Grand Centum Apt.",36.61756,127.31649],
-"2753":["오송역서한이다음노블리스아파트","Osong Station Seohan Idaeum Noblesse Apt.",36.61652,127.31377],
-"2189":["오송역동아라이크텐아파트","Osong Station Donga Liketen Apt.",36.61723,127.30902],
-"2185":["동아전기.한국전기공사협회","Donga Electric. Korea Electrical Contractors Association",36.61844,127.30415],
-"2755":["노바렉스","Novarex",36.6233,127.30549],
-"2768":["오송역파라곤센트럴시티2차 북측","Osong Station Paragon Central City 2 North",36.62213,127.3108],
-"4046":["오송역파라곤센트럴시티2차아파트","Osong Station Paragon Central City 2 Apt.",36.6204,127.31398],
-"4293":["오송파라곤센트럴시티3차아파트","Osong Paragon Central City 3 Apt.",36.61906,127.31548],
-"2743":["점촌어린이공원","Jeomchon Children's Park",36.61974,127.31988],
-"2193":["바이오폴리스C15지구","Biopolis C15 District",36.62187,127.32286],
-"3261":["연제리","Yeonje-ri",36.62576,127.3244],
-"3263":["오송고등학교","Osong High School",36.62962,127.32562],
-"3232":["오송119안전센터","Osong 119 Safety Center",36.63198,127.32753],
-"3209":["오송휴먼시아아파트","Osong Humansia Apt.",36.62753,127.33227],
-"2056":["고속.시외버스터미널","Express. Intercity Bus Terminal",36.62603,127.43218],
-"2055":["시외버스터미널","Intercity Bus Terminal",36.62558,127.43153],
-"1543":["청주대교","Cheongjudaegyo",36.63665,127.48701],
-"3048":["오창프라자","Ochang Plaza",36.7109,127.4283],
-"1094":["미래나노텍","Mirae Nanotech",36.69298,127.41491],
-"2839":["청주소로초등학교","Cheongju Soro Elementary School",36.67219,127.3919],
-"3294":["보건의료행정타운","Health and Medical Administration Town",36.63749,127.32862],
-"1434":["오송역2.3.4","Osong Station 2.3.4",36.6193,127.32721],
-"2674":["누리동","Nuri-dong",36.53405,127.29234],
-"2568":["한별동","Hanbyeol-dong",36.53403,127.27628],
-"2456":["해밀동.산울동","Haemil-dong. Sanul-dong",36.52948,127.26465],
-"1337":["세종충남대학교병원","Chungnam Nat'l Univ. Sejong Hospital",36.52148,127.25966],
-"2236":["도담동","Dodam-dong",36.51468,127.25894],
-"2500":["정부세종청사 북측","Government Complex Sejong North",36.505,127.26142],
-"2766":["정부세종청사 남측","Government Complex Sejong South",36.50161,127.25986],
-"2254":["다정동","Dajeong-dong",36.49466,127.25641],
-"2702":["새롬동.나성동","Saerom-dong. Naseong-dong",36.4877,127.25725],
-"2594":["한솔동","Hansol-dong",36.48095,127.2618],
-"2752":["세종고속시외버스터미널(지하)","Sejong Express Intercity Bus Terminal (Underground)",36.47069,127.27314],
-"2742":["세종고속시외버스터미널(지상)","Sejong Express Intercity Bus Terminal (Ground)",36.46934,127.27383],
-"2695":["세종터미널 종료","Sejong Terminal (Arrival)",36.46894,127.27309],
-"2693":["세종터미널 출발","Sejong Terminal (Departure)",36.47014,127.27174],
-"2230":["세종고속시외버스터미널(지상)","Sejong Express Intercity Bus Terminal (Ground)",36.46938,127.27396],
-"2730":["세종고속시외버스터미널(지하)","Sejong Express Intercity Bus Terminal (Underground)",36.47081,127.27321],
-"2302":["한솔동","Hansol-dong",36.4804,127.2623],
-"2248":["새롬동.나성동","Saerom-dong. Naseong-dong",36.48706,127.25765],
-"2238":["다정동","Dajeong-dong",36.49406,127.25639],
-"2720":["정부세종청사 남측","Government Complex Sejong South",36.50099,127.2597],
-"2488":["정부세종청사 북측","Government Complex Sejong North",36.50432,127.26129],
-"2372":["도담동","Dodam-dong",36.51412,127.25919],
-"1333":["세종충남대학교병원","Chungnam Nat'l Univ. Sejong Hospital",36.52109,127.25962],
-"2268":["해밀동.산울동","Haemil-dong. Sanul-dong",36.52886,127.26406],
-"2664":["한별동","Hanbyeol-dong",36.53387,127.27554],
-"2292":["누리동","Nuri-dong",36.53394,127.29211],
-"3295":["보건의료행정타운","Health and Medical Administration Town",36.63772,127.3286],
-"2838":["청주소로초등학교","Cheongju Soro Elementary School",36.66949,127.39026],
-"1095":["미래나노텍","Mirae Nanotech",36.69327,127.41499],
-"3049":["오창프라자","Ochang Plaza",36.7106,127.42828]
-};
-// 노선: 번호, 방면, 정류장 번호 순서
-const ROUTES=[
-["111", "한국교통대 증평캠퍼스 방면", "1298 1227 1229 1261 1263 1267 1273 1275 1277 1279 1285 1287 1289 1245 1243 1617 1616 1614 1612 1501 1504 1506 1508 1510 1512 1514 1436 1438 1440 1442 1444 1446 1004 4115 4030 4116 4118 4100 4120 4121 4123 4049 4125 4127 4129 1082 4132 4416 4148 4134 4136 4138 4202 4204 4206 4208 4211 4213 4215 4217 4219 2576 2252 2200 2434 2600 2272 2574 2276 2466 2374 2368 2544 2680 2386 2616 2426 2648 4415"],
-["111", "동부종점 방면", "2640 2496 2706 2704 2744 2592 2286 2282 2244 2380 2736 2584 2578 1338 2638 2734 2556 2746 4218 4216 4214 4212 4210 4209 4205 4203 4201 4137 4135 4179 4417 4133 1083 4131 4128 4126 1782 4124 4122 4119 2470 1017 4117 1012 1005 1022 1445 1443 1441 1439 1437 1435 1513 1511 1509 1505 1503 1502 1613 1615 1618 1244 1246 1248 1286 1284 1278 1276 1274 1272 1266 1262 1260 1230 1228 1848"],
-["407", "청주국제공항 방면", "2524 2324 2708 2494 3524 3521 3519 3516 3514 3512 3510 3508 3506 3504 3502 3428 3426 3424 3422 3420 3418 3416 3414 3412 3410 3408 3406 3404 3402 1737 1735 1733 1731 1639 1637 1635 1631 1629 1627 1625 1612 1501 1504 1506 1508 1510 1512 1514 1402 1404 1406 1408 1410 1412 1414 1416 1420 1422 1424 1425 1428 2659"],
-["407", "신탄진과선교 방면", "3021 3020 1427 1426 1423 1421 1419 1415 1413 1411 1409 1405 1403 1401 1513 1511 1509 1505 1503 1611 1626 1628 1630 1632 1634 1636 1638 1730 1732 1734 1736 1738 3401 3403 3405 3407 3409 3411 3413 3415 3417 3419 3421 3423 3425 3427 3501 3503 3505 3507 3509 3511 3513 3515 3517 3518 3520 3523 2294 2656 2366 2497"],
-["502", "조치원역 방면", "1298 1227 1229 1261 1263 1267 1273 1275 1277 1279 1285 1287 1245 1243 1616 1614 1612 1501 1542 1546 1550 1552 1916 1918 1920 1922 2020 2024 2026 2108 2341 2028 1171 2402 2404 2406 2408 2412 3302 3305 3307 3308 4272 4411 3229 3228 3226 3224 3221 1380 3211 1497 3316 3318 3320 3322 3324 2676 2492 2483"],
-["502", "동부종점 방면", "2192 2348 2454 3325 3323 3321 3319 3317 1447 3212 3222 3220 3223 3225 3227 3230 4412 4273 3309 3306 3303 3301 2411 2407 2405 2403 2401 1172 2030 2140 2109 2025 2023 2021 1921 1919 1917 1553 1551 1549 1545 1541 1502 1613 1615 1244 1246 1248 1286 1284 1278 1276 1274 1272 1266 1262 1260 1230 1228 1848"],
-["509", "조치원역 방면", "1298 1261 1273 1279 1285 1245 1616 1501 1542 1916 1922 2024 2108 2341 3305 3308 1497 3318 2483"],
-["509", "동부종점 방면", "2192 3319 1447 3309 3303 2140 2109 2023 1921 1553 1541 1502 1613 1246 1284 1278 1272 1260 1848"],
-["521", "만수공원 먼저", "1458 3212 3210 3229 3231 3262 3260 2549 2195 2745 4294 4047 2767 2757 2187 2191 2751 2747 3218 3216 1499"],
-["521-1", "파라곤센트럴시티 먼저", "1497 3215 3217 2749 2753 2189 2185 2755 2768 4046 4293 2743 2193 3261 3263 3232 3230 3209 3211 1499"],
-["747", "오송역 방면", "3021 3020 1413 1409 1405 1513 1511 1503 1542 1916 1922 2056 2109 3305 3308 1499"],
-["747", "청주국제공항 방면", "1447 3309 3303 2055 1921 1553 1543 1504 1512 1514 1408 1410 1414 2659"],
-["B3", "세종터미널 방면", "3021 3020 3048 1094 2839 3294 3209 1434 2674 2568 2456 1337 2236 2500 2766 2254 2702 2594 2752 2742 2695"],
-["B3", "청주국제공항 방면", "2693 2230 2730 2302 2248 2238 2720 2488 2372 1333 2268 2664 2292 1458 3210 3295 2838 1095 3049 2659"]
-];
 const ROUTE={
 "0":["..####..", ".######.", "###..###", "##....##", "##....##", "##....##", "##....##", "##....##", "##....##", "###..###", ".######.", "..####.."],
 "1":["...##", "..###", ".####", "##.##", "#..##", "...##", "...##", "...##", "...##", "...##", "...##", "...##"],
@@ -535,7 +94,12 @@ const ROUTE={
 "8":["..####..", ".##..##.", "##....##", "##....##", ".##..##.", "..####..", ".##..##.", "##....##", "##....##", "##....##", ".##..##.", "..####.."],
 "9":[".#####.", "#######", "##...##", "##...##", "##...##", "#######", ".######", ".....##", "##...##", "##...##", ".#####.", "..###.."],
 "-":["#####", "#####"],
-"B":["#######.", "########", "##....##", "##....##", "##....##", "#######.", "#######.", "##....##", "##....##", "##....##", "########", "#######."]};
+"B":["#######.", "########", "##....##", "##....##", "##....##", "#######.", "#######.", "##....##", "##....##", "##....##", "########", "#######."],
+"A":["...##...", "...##...", "..####..", "..#..#..", ".##..##.", ".##..##.", ".##..##.", ".######.", "########", "##....##", "##....##", "##....##"],
+"D":["######..", "#######.", "##...##.", "##....##", "##....##", "##....##", "##....##", "##....##", "##....##", "##...##.", "#######.", "######.."],
+"M":["##....##", "###..###", "###..###", "########", "########", "##.##.##", "##.##.##", "##....##", "##....##", "##....##", "##....##", "##....##"],
+"R":["#######.", "########", "##....##", "##....##", "##....##", "########", "#######.", "##.##...", "##..##..", "##..##..", "##...##.", "##....##"],
+"T":["########", "########", "...##...", "...##...", "...##...", "...##...", "...##...", "...##...", "...##...", "...##...", "...##...", "...##..."]};
 // 시계 숫자 (1, 2, 3, 콜론은 실제 사진, 나머지는 같은 획으로 그린 것)
 const CLOCK={
 "0":["....######....", "..##########..", ".############.", ".############.", "#####....#####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "####......####", "#####....#####", ".############.", ".############.", "..##########..", "....######...."],
@@ -555,6 +119,11 @@ const CLOCK={
 const $=i=>document.getElementById(i),H=32,ids=['route','size','sec','long','time','stops','cDate','cAmpm','cDay','cTime'];
 const C={white:'#f3f3fb',yellow:'#ffe35a',cyan:'#3cc3ff',green:'#00ff00'};
 const raw=new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(FONT),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+
+// 노선 자료: stops [한글, 영문, 위도, 경도], routes [지역, 번호, 방면, 정류장 순번들]
+let DB={stops:[],routes:[]};
+try{const f=await fetch('routes.json');if(!f.ok)throw 0;DB=await f.json()}
+catch{$('msg').textContent='노선 자료를 불러오지 못했습니다. routes.json이 같은 폴더에 있어야 합니다.'}
 
 let shown='clock',from=null,slideAt=0,drive='',W=128,buf=[],last='',cell=0,sprites={},stop=0,step=0,since=performance.now();
 const ctx=$('led').getContext('2d');
@@ -639,11 +208,20 @@ function paint(){
 const mode=()=>document.querySelector('[name=mode]:checked').value;
 const order=['clock','route','now','ko','nowen','en'];
 function go(i){const n=stops().length;stop=(i%n+n)%n;$('at').value=stop}
-const lines=k=>ROUTES[k][2].split(' ').map(c=>{const s=STOPS[c];return `${s[0]} / ${s[1]} / ${s[2]}, ${s[3]}`}).join('\n');
-const PICK=ROUTES.findIndex(r=>r[0]=='407');
-$('pick').append(...ROUTES.map((r,i)=>new Option(`${r[0]}번 ${r[1]}`,i)),new Option('직접 입력',''));
-function pick(k){$('pick').value=k;if(k!==''){$('route').value=ROUTES[k][0];$('stops').value=lines(k)}}
-pick(PICK);
+const OWN='직접 입력',FIRST=['청주','407','청주국제공항 방면'];
+const uniq=a=>[...new Set(a)],fill=(id,a)=>$(id).replaceChildren(...a.map(x=>new Option(x,x)));
+fill('area',[...uniq(DB.routes.map(r=>r[0])),OWN]);
+const key=()=>['area','line','way'].map(i=>$(i).value);
+const lines=r=>r[3].map(i=>{const s=DB.stops[i];return `${s[0]} / ${s[1]} / ${s[2]}, ${s[3]}`}).join('\n');
+// 지역, 노선, 방면을 고른다. 없는 값이면 그 안의 첫 번째를 쓴다
+function pick(a,n,w){
+  const rs=DB.routes.filter(r=>r[0]==a),own=!rs.length;
+  $('area').value=own?OWN:a;$('line').disabled=$('way').disabled=own;
+  if(own){fill('line',[]);fill('way',[]);return}
+  const nos=uniq(rs.map(r=>r[1]));fill('line',nos);if(!nos.includes(n))n=nos[0];$('line').value=n;
+  const ws=rs.filter(r=>r[1]==n),hit=ws.find(r=>r[2]==w)||ws[0];fill('way',ws.map(r=>r[2]));$('way').value=hit[2];
+  $('route').value=n;$('stops').value=lines(hit)}
+pick(...FIRST);
 function list(){
   $('at').replaceChildren(...stops().map((x,i)=>{const o=document.createElement('option');o.value=i;o.textContent=x[0]||x[1];return o}));go(stop)}
 function restart(s){step=s??0;since=performance.now()}
@@ -675,14 +253,18 @@ function tick(now){
 }
 
 const OLD=[3215177908, 46060591, 1846157210]; // 예전 기본 정류장 목록의 해시
+const PAST=[['111','한국교통대학교 증평캠퍼스 방면'],['111','동부종점 방면'],['407','청주국제공항 방면'],['407','신탄진과선교 방면'],['502','조치원역 방면'],['502','동부종점 방면'],['509','조치원역 방면'],['509','동부종점 방면'],['521'],['521-1'],['747','오송역종점 방면'],['747','청주국제공항 방면'],['B3','세종터미널 종료 방면'],['B3','청주국제공항 방면']];
 const hash=t=>[...t].reduce((x,c)=>(Math.imul(x,31)+c.charCodeAt(0))>>>0,0);
-const state=()=>({pick:$('pick').value,v:Object.fromEntries(ids.map(i=>[i,$(i).value])),mode:mode(),stop});
+const state=()=>({pick:key(),v:Object.fromEntries(ids.map(i=>[i,$(i).value])),mode:mode(),stop});
 function load(s){
   if(!s||!s.v)return;
   // 고른 노선은 최신 목록으로 다시 채우고, 직접 고친 목록만 저장된 글을 쓴다
-  const v=s.v,own=s.pick==='',keep=s.pick===undefined&&typeof v.stops=='string'&&!OLD.includes(hash(v.stops));
-  if(!own&&!keep){pick(ROUTES[s.pick]?s.pick:PICK);if(s.pick===undefined)s.stop=0;delete v.stops;delete v.route}
-  else pick('');
+  const v=s.v;let p=s.pick;
+  // 노선 14개만 있던 때의 번호를 새 이름으로 바꾼다
+  if(typeof p=='string'&&p!=='')p=PAST[p]?['청주',...PAST[p]]:FIRST;
+  if(p===undefined)p=typeof v.stops=='string'&&!OLD.includes(hash(v.stops))?'':(s.stop=0,FIRST);
+  if(Array.isArray(p)&&DB.routes.some(r=>r[0]==p[0])){pick(...p);delete v.stops;delete v.route}
+  else pick(OWN);
   if(v.cAmpm=='#2fe0e6')delete v.cAmpm; // 예전 기본색
   ids.forEach(i=>{if(typeof s.v[i]=='string')$(i).value=s.v[i]});
   const r=document.querySelector(`[name=mode][value="${order.includes(s.mode)?s.mode:'auto'}"]`);r.checked=true;
@@ -694,7 +276,10 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches)$('long').value='cut';
 W=+$('size').value;list();
 
 $('f').addEventListener('submit',e=>e.preventDefault());
-$('f').addEventListener('input',e=>{if(e.target.id=='pick'){off();if(e.target.value!==''){pick(e.target.value);stop=0;list();restart()}}else if(e.target.id=='at'){const i=+e.target.value;$('at').value=stop;off();show(i)}else if(e.target.id=='stops'){off();$('pick').value='';list()}W=+$('size').value;fit();save()});
+$('f').addEventListener('input',e=>{if(['area','line','way'].includes(e.target.id)){
+    const k=key(),i=['area','line','way'].indexOf(e.target.id);off();
+    if(i==0&&k[0]!=OWN){k[1]=k[2]=''}else if(i==1)k[2]='';
+    pick(...k);stop=0;list();restart()}else if(e.target.id=='at'){const i=+e.target.value;$('at').value=stop;off();show(i)}else if(e.target.id=='stops'){off();pick(OWN);list()}W=+$('size').value;fit();save()});
 $('modes').addEventListener('change',()=>{restart();save()});
 function show(i){if(mode()=='clock'||mode()=='route')$('m5').checked=true;const n=stops().length;change((i%n+n)%n)}
 const move=d=>{off();show(at()+d);save()};
@@ -730,15 +315,17 @@ function locate(la,lo){
   if(lock==null)hold(find(near(x,y,0,line.length,80).s));
   else{
     const m=to(lock),n=near(x,y,lock-1,lock+3,25);min=Math.min(min,m);
-    gone=min<=IN&&m>=Math.max(PASS,min+PASS)?gone+1:0;
-    // 정류장 근처를 못 잡고 지나친 경우
+    // 다음 정류장이 가까이 붙어 있으면 그만큼 일찍 넘긴다
+    const far=lock<end?line[lock+1].s-line[lock].s:PASS*2,go=Math.max(10,Math.min(PASS,far/2));
+    gone=min<=IN&&m>=Math.max(go,min+go*(go<PASS?.7:1))?gone+1:0;
+    // 정류장 근처를 못 잡고 지나친 경우. 한 번도 가까이 못 간 정류장은 더 오래 확인한 뒤 건너뛴다
     past=n.d<=150&&n.s>=line[lock].s+150?past+1:0;
     let j=0;for(let k=lock+1;k<=Math.min(end,lock+4);k++)if(to(k)<=IN&&to(k)<m){j=k;break}
-    ahead=j?ahead+1:0;
+    ahead=j&&min>IN&&(n.d>150||n.s>=line[lock].s+go)?ahead+1:0;
     lost=all.d<=150&&n.d>all.d+500?lost+1:0;
     if(lost>=8){const o=lock;hold(find(near(x,y,0,line.length,80).s));
       if(lock<o)$('msg').textContent='반대 방향으로 가고 있다면 노선에서 방면을 바꿔 주세요.'}
-    else if(lock<end){if(gone>=2)hold(lock+1);else if(ahead>=2)hold(j);else if(past>=3)hold(Math.max(lock+1,find(n.s)))}
+    else if(lock<end){if(gone>=2)hold(lock+1);else if(ahead>=(min<=120?2:12))hold(j);else if(past>=(min<=120?3:15))hold(Math.max(lock+1,find(n.s)))}
   }
   change(line[lock].i);
   const m=to(lock);
