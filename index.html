@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>버스 내부 LED</title>
-<meta name="claude:search" content="시내버스 내부 LED 안내기를 도트 단위로 재현하는 화면입니다. 시계, 노선번호, 이번 정류장, 다음 정류장이 한글과 영문으로 차례로 나오고 청주, 대전, 세종, 증평 시내버스 전 노선과 색, 화면 크기를 바꾸거나 이미지로 저장할 수 있습니다. 모의 주행을 켜면 정류장이 바뀔 때 화면이 위로 올라갑니다. 상아색 버스 벽에 검은 전광판이 달린 모습이며 버스 전광판 시뮬레이터, 도트 매트릭스라고도 부릅니다.">
+<meta name="claude:search" content="시내버스 내부 LED 안내기를 도트 단위로 재현하는 화면입니다. 시계, 노선번호, 이번 정류장, 다음 정류장이 한글과 영문으로 차례로 나오고 청주, 대전, 세종, 증평 시내버스와 청주와 전주를 잇는 시외버스 노선, 색, 화면 크기를 바꾸거나 이미지로 저장할 수 있습니다. 모의 주행을 켜면 정류장이 바뀔 때 화면이 위로 올라갑니다. 상아색 버스 벽에 검은 전광판이 달린 모습이며 버스 전광판 시뮬레이터, 도트 매트릭스라고도 부릅니다.">
 <style>
 :root{color-scheme:light dark;--wall:light-dark(#e6dfcf,#23221f);--ink:light-dark(#22211e,#eeeae0);--line:light-dark(#b9b09b,#55514a);--field:light-dark(#fbf8f1,#312f2b);--on:light-dark(#1f4e9c,#8db4f5);--onink:light-dark(#fff,#12203a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -125,7 +125,7 @@ let DB={stops:[],routes:[]};
 try{const f=await fetch('routes.json');if(!f.ok)throw 0;DB=await f.json()}
 catch{$('msg').textContent='노선 자료를 불러오지 못했습니다. routes.json이 같은 폴더에 있어야 합니다.'}
 
-let shown='clock',from=null,slideAt=0,drive='',W=128,buf=[],last='',cell=0,sprites={},stop=0,step=0,since=performance.now();
+let shown='clock',from=null,slideAt=0,drive='',seek=false,W=128,buf=[],last='',cell=0,sprites={},stop=0,step=0,since=performance.now();
 const ctx=$('led').getContext('2d');
 const dot=(x,y,c)=>{if(x>=0&&x<W&&y>=0&&y<H)buf[y*W+x]=c};
 const art=(g,x,y,c)=>g.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='#')dot(x+i,y+j,c)});
@@ -174,8 +174,11 @@ const screens={
     art(CLOCK[':'],o+91,2,$('cTime').value);
   },
   route(){
+    const s=$('route').value.trim();
+    // 시외버스처럼 번호가 없으면 행선지를 보여 준다
+    if(!/[0-9A-Za-z]/.test(s)){center('행선지',0,C.yellow);return center(s,16,C.white)}
     center('노선번호',0,C.yellow);
-    const s=$('route').value.trim(),w=[...s].reduce((a,c)=>a+(ROUTE[c]?12:width(c)),0);
+    const w=[...s].reduce((a,c)=>a+(ROUTE[c]?12:width(c)),0);
     let x=mid(w+24);
     for(const c of s){const g=ROUTE[c];
       if(g){art(g,x+(c=='-'?3:c=='1'?3:1),c=='-'?24:18,C.white);x+=12}
@@ -220,7 +223,7 @@ function pick(a,n,w){
   if(own){fill('line',[]);fill('way',[]);return}
   const nos=uniq(rs.map(r=>r[1]));fill('line',nos);if(!nos.includes(n))n=nos[0];$('line').value=n;
   const ws=rs.filter(r=>r[1]==n),hit=ws.find(r=>r[2]==w)||ws[0];fill('way',ws.map(r=>r[2]));$('way').value=hit[2];
-  $('route').value=n;$('stops').value=lines(hit)}
+  $('route').value=hit[4]||n;$('stops').value=lines(hit)}
 pick(...FIRST);
 function list(){
   $('at').replaceChildren(...stops().map((x,i)=>{const o=document.createElement('option');o.value=i;o.textContent=x[0]||x[1];return o}));go(stop)}
@@ -232,21 +235,21 @@ function slide(now){
   const k=(now-slideAt)/SLIDE;
   if(k>=1||from.length!=buf.length){from=null;return}
   buf=from.concat(buf).slice(Math.floor(Math.max(0,k)*H)*W).slice(0,W*H)}
-function change(i){
-  if(i==at())return;
+function change(i,force){
+  if(i==at()&&!force)return;
   from=buf.slice();slideAt=performance.now();go(i);restart(2);since=slideAt+SLIDE}
 function tick(now){
   let m=mode();
   if(m=='auto'){
-    // 이름이 비었거나 종점이라 다음 정류장이 없으면 건너뛴다
-    while(NAME[order[step]]&&!NAME[order[step]]()&&step<order.length)step++;
+    // 이름이 비었거나, 종점이라 다음 정류장이 없거나, 위치를 찾는 중이면 건너뛴다
+    while(NAME[order[step]]&&(seek||!NAME[order[step]]())&&step<order.length)step++;
     if(step>=order.length){step=0;if(!drive)go(at()+1);since=now}
     m=order[step];
     const n=NAME[m]?NAME[m]():'';
     const len=Math.max(Math.min(60,Math.max(1,+$('sec').value||4))*1000,n&&over(n)?travel(n):0);
     if(now-since>=len){step++;since=now;
       if(step>=order.length){step=0;if(!drive)go(at()+1)}
-      else if(NAME[order[step]]&&!NAME[order[step]]())return requestAnimationFrame(tick);
+      else if(NAME[order[step]]&&(seek||!NAME[order[step]]()))return requestAnimationFrame(tick);
       m=order[step]}
   }
   buf=new Array(W*H).fill('');shown=m;screens[m](Math.max(0,now-since));slide(now);paint();requestAnimationFrame(tick);
@@ -292,12 +295,19 @@ fit();requestAnimationFrame(tick);
 
 // 위치로 정류장 찾기. 정류장에 60m 안으로 들어왔다가 30m 넘게 멀어지면 지난 것으로 본다
 const R=6371000,rad=Math.PI/180,PASS=30,IN=60;
-let line=null,watch=null,timer=null,lock=null,min=Infinity,gone=0,past=0,ahead=0,lost=0;
+let fixAt=0,line=null,watch=null,timer=null,lock=null,min=Infinity,gone=0,past=0,ahead=0,lost=0;
 function build(){
   const p=stops().map((x,i)=>x[2]&&{i,la:x[2][0],lo:x[2][1]}).filter(Boolean);
   if(p.length<2)return null;
   const c=Math.cos(p[0].la*rad);p.forEach(q=>{q.x=q.lo*rad*c*R;q.y=q.la*rad*R});
-  p.forEach((q,k)=>q.s=k?p[k-1].s+Math.hypot(q.x-p[k-1].x,q.y-p[k-1].y):0);p.c=c;return p}
+  p.forEach((q,k)=>q.s=k?p[k-1].s+Math.hypot(q.x-p[k-1].x,q.y-p[k-1].y):0);p.c=c;
+  // 터미널처럼 앞뒤가 멀면 정류장으로 치는 반경을 200m까지 넓힌다
+  p.forEach((q,k)=>{const g=Math.min(k?q.s-p[k-1].s:Infinity,p[k+1]?p[k+1].s-q.s:Infinity);q.r=Math.max(IN,Math.min(200,g/15))});
+  return p}
+// 다시 들어왔을 때 쓰는 전체 검색. 비슷하게 가까우면 이미 지나온 쪽보다 앞쪽을 고른다
+function scan(x,y,k){
+  const all=near(x,y,0,line.length,80);if(k==null)return all.s;
+  const fw=near(x,y,k-1,line.length,80);return fw.d<=all.d+100?fw.s:all.s}
 // a부터 b까지 구간에서 가장 가까운 곳. 거리가 tol 안에서 비슷하면 앞 구간을 고른다
 function near(x,y,a,b,tol){
   let best={d:Infinity,s:0,len:0};
@@ -312,47 +322,65 @@ function locate(la,lo){
   const find=s=>{const k=line.findIndex(p=>p.s+PASS>=s);return k<0?end:k};
   const all=near(x,y,0,line.length,0);
   if(all.d>Math.max(1500,all.len*.4)){$('where').textContent=`노선에서 ${(all.d/1000).toFixed(1)}km 떨어져 있습니다.`;return}
-  if(lock==null)hold(find(near(x,y,0,line.length,80).s));
+  // 20초 넘게 위치가 끊겼으면 예전 정류장을 버리고 지금 위치로 다시 찾는다
+  const now=Date.now(),fresh=seek||lock==null||now-fixAt>20000;fixAt=now;
+  if(fresh)hold(find(scan(x,y,lock)));
   else{
     const m=to(lock),n=near(x,y,lock-1,lock+3,25);min=Math.min(min,m);
     // 다음 정류장이 가까이 붙어 있으면 그만큼 일찍 넘긴다
     const far=lock<end?line[lock+1].s-line[lock].s:PASS*2,go=Math.max(10,Math.min(PASS,far/2));
-    gone=min<=IN&&m>=Math.max(go,min+go*(go<PASS?.7:1))?gone+1:0;
+    const wide=min>IN?line[lock].r/2:0;
+    gone=min<=line[lock].r&&m>=Math.max(go,min+Math.max(wide,go*(go<PASS?.7:1)))?gone+1:0;
     // 정류장 근처를 못 잡고 지나친 경우. 한 번도 가까이 못 간 정류장은 더 오래 확인한 뒤 건너뛴다
     past=n.d<=150&&n.s>=line[lock].s+150?past+1:0;
-    let j=0;for(let k=lock+1;k<=Math.min(end,lock+4);k++)if(to(k)<=IN&&to(k)<m){j=k;break}
+    let j=0;for(let k=lock+1;k<=Math.min(end,lock+4);k++)if(to(k)<=line[k].r&&to(k)<m){j=k;break}
     ahead=j&&min>IN&&(n.d>150||n.s>=line[lock].s+go)?ahead+1:0;
     lost=all.d<=150&&n.d>all.d+500?lost+1:0;
     if(lost>=8){const o=lock;hold(find(near(x,y,0,line.length,80).s));
       if(lock<o)$('msg').textContent='반대 방향으로 가고 있다면 노선에서 방면을 바꿔 주세요.'}
     else if(lock<end){if(gone>=2)hold(lock+1);else if(ahead>=(min<=120?2:12))hold(j);else if(past>=(min<=120?3:15))hold(Math.max(lock+1,find(n.s)))}
   }
-  change(line[lock].i);
+  change(line[lock].i,seek);seek=false;
   const m=to(lock);
   $('where').textContent=`이번 정류장까지 ${m<1000?Math.round(m/10)*10+'m':(m/1000).toFixed(1)+'km'}`}
 let awake=null;
 const wake=async()=>{try{awake=await navigator.wakeLock?.request('screen')}catch{}};
-document.addEventListener('visibilitychange',()=>{if(drive&&!document.hidden)wake()});
+const RESUME=6*3600e3;
+function mark(){try{localStorage.setItem('bus-led-gps',drive=='gps'?String(Date.now()):'')}catch{}}
+// 페이지를 나갔다 오면 위치 추적을 새로 시작한다
+function back2(){
+  if(!drive)return;
+  wake();
+  if(drive=='gps'){seek=true;track()}
+}
+document.addEventListener('visibilitychange',()=>{mark();if(!document.hidden)back2()});
+addEventListener('pageshow',e=>{if(e.persisted)back2()});addEventListener('pagehide',mark);
 function off(){
-  if(watch!=null)navigator.geolocation.clearWatch(watch);clearInterval(timer);watch=timer=null;drive='';
+  if(watch!=null)navigator.geolocation.clearWatch(watch);clearInterval(timer);watch=timer=null;drive='';seek=false;
   awake?.release?.().catch(()=>{});awake=null;
   $('gps').setAttribute('aria-pressed','false');$('sim').setAttribute('aria-pressed','false');$('where').textContent=''}
 function on(kind){
   off();$('msg').textContent='';line=build();hold(null);
   if(!line){$('msg').textContent='정류장 칸에 좌표가 두 곳 이상 있어야 합니다.';return false}
   drive=kind;$(kind).setAttribute('aria-pressed','true');$('m0').checked=true;wake();return true}
-$('gps').onclick=()=>{
-  if(drive=='gps')return off();
-  if(!isSecureContext||!navigator.geolocation){$('msg').textContent='https 주소로 열어야 위치를 쓸 수 있습니다.';return}
-  if(!on('gps'))return;
-  $('where').textContent='위치를 찾는 중입니다.';
+function track(){
+  if(watch!=null)navigator.geolocation.clearWatch(watch);
+  $('where').textContent='위치를 찾는 중입니다.';restart();
+  const began=Date.now();
   watch=navigator.geolocation.watchPosition(p=>{
     if(p.coords.accuracy>200){$('where').textContent='GPS 신호가 약합니다.';return}
+    // 나가 있는 동안 저장된 옛 위치는 버린다
+    if(Date.now()-began<15000&&p.timestamp<began-5000)return;
     locate(p.coords.latitude,p.coords.longitude)
   },e=>{
-    if(e.code==1){off();$('msg').textContent='위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용해 주세요.'}
+    if(e.code==1){off();mark();$('msg').textContent='위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용해 주세요.'}
     else $('where').textContent='위치를 찾지 못했습니다. 계속 찾는 중입니다.'
-  },{enableHighAccuracy:true,maximumAge:1000,timeout:20000})};
+  },{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
+function gps(){if(on('gps')){seek=true;track();mark()}}
+$('gps').onclick=()=>{
+  if(drive=='gps'){off();mark();return}
+  if(!isSecureContext||!navigator.geolocation){$('msg').textContent='https 주소로 열어야 위치를 쓸 수 있습니다.';return}
+  gps()};
 // 노선을 따라 초속 40m로 달리는 시험 주행
 $('sim').onclick=()=>{
   if(drive=='sim')return off();
@@ -366,7 +394,11 @@ $('sim').onclick=()=>{
     locate(p.la+(q.la-p.la)*f,p.lo+(q.lo-p.lo)*f)};
   run();timer=setInterval(run,500)};
 // Claude 안에서는 위치를 쓸 수 없어 버튼을 감춘다
-if(!window.claude)$('gps').hidden=false;
+if(!window.claude){
+  $('gps').hidden=false;
+  // GPS를 켠 채 나갔다가 여섯 시간 안에 다시 열면 이어서 켠다
+  let t=0;try{t=+localStorage.getItem('bus-led-gps')}catch{}
+  if(t&&Date.now()-t<RESUME&&isSecureContext&&navigator.geolocation)gps()}
 
 // 지금 보이는 화면을 PNG로 저장 (점 하나가 12픽셀)
 function png(){
